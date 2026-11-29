@@ -236,6 +236,41 @@ const TIER_SUBCATEGORIES: Record<string, SubCategory[]> = {
 
 type TierFilter = "ALL" | "TIER 1" | "TIER 2" | "TIER 3";
 
+function getCompanyTierLabel(normalizedName: string): "Tier 1" | "Tier 2" | "Tier 3" {
+  const norm = normalizedName.toLowerCase();
+  if (TIER1.has(norm)) return "Tier 1";
+  if (TIER2.has(norm)) return "Tier 2";
+  return "Tier 3";
+}
+
+function formatTierName(tier: TierFilter): string {
+  if (tier === "TIER 1") return "Tier 1";
+  if (tier === "TIER 2") return "Tier 2";
+  if (tier === "TIER 3") return "Tier 3";
+  return "All Tiers";
+}
+
+function matchesSelectedTierAndCat(
+  norm: string,
+  selectedTier: TierFilter,
+  selectedCat: string
+): boolean {
+  let passesTier = true;
+  if (selectedTier === "TIER 1") passesTier = TIER1.has(norm);
+  else if (selectedTier === "TIER 2") passesTier = TIER2.has(norm);
+  else if (selectedTier === "TIER 3") passesTier = !TIER1.has(norm) && !TIER2.has(norm);
+  if (!passesTier) return false;
+
+  if (selectedCat !== "All" && TIER_SUBCATEGORIES[selectedTier]) {
+    const bucket = TIER_SUBCATEGORIES[selectedTier].find((s) => s.label === selectedCat);
+    if (bucket && bucket.set !== null) {
+      if (bucket.set === "rest") return !T3_SERVICE_OUTSOURCING.has(norm);
+      return (bucket.set as Set<string>).has(norm);
+    }
+  }
+  return true;
+}
+
 export default function CompaniesPage() {
   const [search,       setSearch]       = useState("");
   const [selectedTier, setSelectedTier] = useState<TierFilter>("TIER 1");
@@ -243,51 +278,104 @@ export default function CompaniesPage() {
   const [visibleCount, setVisibleCount] = useState<number>(15);
 
   const allCompanies = getAllCompanies();
+  const trimmedSearch = search.trim();
+  const q = trimmedSearch.toLowerCase();
 
-  // Filter companies
-  const filtered = allCompanies.filter((c) => {
-    const q = search.toLowerCase();
+  // Partition matching companies into active-tier priority matches and cross-tier fallback matches
+  const primaryMatches: typeof allCompanies = [];
+  const secondaryMatches: typeof allCompanies = [];
+
+  for (const c of allCompanies) {
     const matchesSearch =
+      !q ||
       c.name.toLowerCase().includes(q) ||
       c.normalizedName.toLowerCase().includes(q) ||
       formatCompanyName(c.name).toLowerCase().includes(q);
-
-    if (!matchesSearch) return false;
+    if (!matchesSearch) continue;
 
     const norm = c.normalizedName.toLowerCase();
-
-    // Top-level tier filter
-    let passesTier = true;
-    if      (selectedTier === "TIER 1") passesTier = TIER1.has(norm);
-    else if (selectedTier === "TIER 2") passesTier = TIER2.has(norm);
-    else if (selectedTier === "TIER 3") passesTier = !TIER1.has(norm) && !TIER2.has(norm);
-    if (!passesTier) return false;
-
-    // Sub-category filter
-    if (selectedCat !== "All" && TIER_SUBCATEGORIES[selectedTier]) {
-      const bucket = TIER_SUBCATEGORIES[selectedTier].find((s) => s.label === selectedCat);
-      if (bucket && bucket.set !== null) {
-        if (bucket.set === "rest") return !T3_SERVICE_OUTSOURCING.has(norm);
-        return (bucket.set as Set<string>).has(norm);
-      }
+    if (matchesSelectedTierAndCat(norm, selectedTier, selectedCat)) {
+      primaryMatches.push(c);
+    } else if (q) {
+      // Only include out-of-tier companies when user is actively searching
+      secondaryMatches.push(c);
     }
+  }
 
-    return true;
+  // Sort active-tier results A-Z; sort cross-tier results by Tier (1 -> 2 -> 3), then A-Z
+  primaryMatches.sort((a, b) => formatCompanyName(a.name).localeCompare(formatCompanyName(b.name)));
+  const tierRank = { "Tier 1": 1, "Tier 2": 2, "Tier 3": 3 } as const;
+  secondaryMatches.sort((a, b) => {
+    const ta = tierRank[getCompanyTierLabel(a.normalizedName)];
+    const tb = tierRank[getCompanyTierLabel(b.normalizedName)];
+    if (ta !== tb) return ta - tb;
+    return formatCompanyName(a.name).localeCompare(formatCompanyName(b.name));
   });
 
-  // Requirement 1: Default sorted A-Z by company name
-  filtered.sort((a, b) => a.name.localeCompare(b.name));
-
-  // Requirement 2: Show initial 15 companies
+  const filtered = [...primaryMatches, ...secondaryMatches];
   const visibleCompanies = filtered.slice(0, visibleCount);
+  const visiblePrimary = visibleCompanies.slice(0, Math.min(visibleCompanies.length, primaryMatches.length));
+  const visibleSecondary = visibleCompanies.slice(visiblePrimary.length);
   const hasMore = filtered.length > visibleCount;
+
+  const secondaryTiersPresent = Array.from(
+    new Set(visibleSecondary.map((c) => getCompanyTierLabel(c.normalizedName)))
+  );
+  const secondaryGroups = secondaryTiersPresent.map((tierLabel) => ({
+    tierLabel,
+    items: visibleSecondary.filter((c) => getCompanyTierLabel(c.normalizedName) === tierLabel),
+  }));
 
   const handleShowMore = () => {
     setVisibleCount((prev) => prev + 15);
   };
 
+  const renderCompanyCard = (company: (typeof allCompanies)[number]) => (
+    <Link
+      key={company.id}
+      href={`/dsa/companies/${company.normalizedName}`}
+      className="group relative p-6 rounded-2xl bg-[#10131f]/70 border border-white/10 hover:border-violet-500/40 backdrop-blur-md transition-all duration-200 flex flex-col justify-between hover:-translate-y-1 hover:shadow-[0_12px_30px_-10px_rgba(124,58,237,0.18)]"
+    >
+      <div>
+        <div className="flex items-start justify-between mb-4">
+          <div className="p-3 rounded-xl bg-violet-500/10 border border-violet-500/20 text-violet-400 group-hover:scale-105 transition-transform">
+            <Building2 className="w-6 h-6" />
+          </div>
+          <Badge variant="violet">
+            {company.easyCount + company.mediumCount + company.hardCount} Questions
+          </Badge>
+        </div>
+
+        <h2 className="text-xl font-bold text-white group-hover:text-violet-300 transition-colors">
+          {formatCompanyName(company.name)}
+        </h2>
+
+        <div className="mt-3 flex items-center gap-2 text-xs">
+          <span className="text-emerald-400 font-semibold">{company.easyCount} Easy</span>
+          <span className="text-slate-600">·</span>
+          <span className="text-amber-400 font-semibold">{company.mediumCount} Medium</span>
+          <span className="text-slate-600">·</span>
+          <span className="text-rose-400 font-semibold">{company.hardCount} Hard</span>
+        </div>
+      </div>
+
+      <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs">
+        <span className="text-slate-400 font-medium">
+          Total Problems: <strong className="text-white">{company.problemCount}</strong>
+        </span>
+        <span className="text-violet-400 font-semibold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+          View Questions <ArrowRight className="w-3.5 h-3.5" />
+        </span>
+      </div>
+    </Link>
+  );
+
   const tiers: TierFilter[] = ["ALL", "TIER 1", "TIER 2", "TIER 3"];
   const subCategories = TIER_SUBCATEGORIES[selectedTier] ?? null;
+  const activeScopeLabel =
+    selectedCat !== "All"
+      ? `${formatTierName(selectedTier)} (${selectedCat})`
+      : formatTierName(selectedTier);
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto pb-12">
@@ -310,7 +398,7 @@ export default function CompaniesPage() {
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Search company..."
+            placeholder="Search any company..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -379,48 +467,75 @@ export default function CompaniesPage() {
         )}
       </div>
 
-      {/* Grid of Companies */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {visibleCompanies.map((company) => (
-          <Link
-            key={company.id}
-            href={`/dsa/companies/${company.normalizedName}`}
-            className="group relative p-6 rounded-2xl bg-[#10131f]/70 border border-white/10 hover:border-violet-500/40 backdrop-blur-md transition-all duration-200 flex flex-col justify-between hover:-translate-y-1 hover:shadow-[0_12px_30px_-10px_rgba(124,58,237,0.18)]"
-          >
-            <div>
-              <div className="flex items-start justify-between mb-4">
-                <div className="p-3 rounded-xl bg-violet-500/10 border border-violet-500/20 text-violet-400 group-hover:scale-105 transition-transform">
-                  <Building2 className="w-6 h-6" />
+      {/* Empty state across all tiers */}
+      {filtered.length === 0 && (
+        <div className="rounded-2xl bg-[#10131f]/60 border border-white/10 py-14 px-6 text-center space-y-2">
+          <p className="text-sm font-semibold text-slate-300">
+            No companies matched &ldquo;{trimmedSearch}&rdquo;.
+          </p>
+          <p className="text-xs text-slate-500">
+            Try a different spelling or clear your search filter.
+          </p>
+        </div>
+      )}
+
+      {/* Primary matches (inside active tier + category) */}
+      {visiblePrimary.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {visiblePrimary.map(renderCompanyCard)}
+        </div>
+      )}
+
+      {/* Clean, light cross-tier fallback results when searching */}
+      {visibleSecondary.length > 0 && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs text-slate-300">
+            <span>
+              {primaryMatches.length === 0 ? (
+                <>
+                  No matches in <span className="font-semibold text-white">{activeScopeLabel}</span>
+                  {" · Showing from "}
+                  <span className="font-semibold text-violet-300">
+                    {secondaryTiersPresent.join(" & ")}
+                  </span>
+                </>
+              ) : (
+                <>
+                  More matches outside{" "}
+                  <span className="font-semibold text-white">{activeScopeLabel}</span>
+                  {" · "}
+                  <span className="font-semibold text-violet-300">
+                    {secondaryTiersPresent.join(" & ")}
+                  </span>
+                </>
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedTier("ALL");
+                setSelectedCat("All");
+              }}
+              className="text-violet-400 hover:text-violet-300 font-semibold transition-colors cursor-pointer"
+            >
+              Show All Tiers
+            </button>
+          </div>
+
+          {secondaryGroups.map(({ tierLabel, items }) => (
+            <div key={tierLabel} className="space-y-3">
+              {secondaryGroups.length > 1 && (
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">
+                  {tierLabel}
                 </div>
-                <Badge variant="violet">
-                  {company.easyCount + company.mediumCount + company.hardCount} Questions
-                </Badge>
-              </div>
-
-              <h2 className="text-xl font-bold text-white group-hover:text-violet-300 transition-colors">
-                {formatCompanyName(company.name)}
-              </h2>
-
-              <div className="mt-3 flex items-center gap-2 text-xs">
-                <span className="text-emerald-400 font-semibold">{company.easyCount} Easy</span>
-                <span className="text-slate-600">·</span>
-                <span className="text-amber-400 font-semibold">{company.mediumCount} Medium</span>
-                <span className="text-slate-600">·</span>
-                <span className="text-rose-400 font-semibold">{company.hardCount} Hard</span>
+              )}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {items.map(renderCompanyCard)}
               </div>
             </div>
-
-            <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs">
-              <span className="text-slate-400 font-medium">
-                Total Problems: <strong className="text-white">{company.problemCount}</strong>
-              </span>
-              <span className="text-violet-400 font-semibold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                View Questions <ArrowRight className="w-3.5 h-3.5" />
-              </span>
-            </div>
-          </Link>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Requirement 2: Show More Companies Button at the bottom / 16th position */}
       {hasMore && (

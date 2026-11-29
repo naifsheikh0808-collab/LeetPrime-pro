@@ -118,7 +118,7 @@ export default function OpenGraphImage() {
             }}
           >
             <span style={{ fontSize: "28px", fontWeight: 800, color: "#a78bfa" }}>
-              3,426+
+              3,496+
             </span>
             <span style={{ fontSize: "15px", color: "#a1a1aa" }}>
               LeetCode Pro Questions
@@ -135,7 +135,7 @@ export default function OpenGraphImage() {
             }}
           >
             <span style={{ fontSize: "28px", fontWeight: 800, color: "#34d399" }}>
-              659
+              661
             </span>
             <span style={{ fontSize: "15px", color: "#a1a1aa" }}>
               Tech Companies

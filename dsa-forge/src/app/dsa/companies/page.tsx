@@ -33,7 +33,7 @@ const TIER1 = new Set([
   "ola", "oyo", "nykaa", "sharechat", "hotstar", "myntra", "cars24",
   "blinkit", "delhivery", "juspay", "cashfree", "razorpay", "darwinbox",
   "innovaccer", "clevertap", "moengage", "browserstack", "postman", "chargebee",
-  "sentry", "glean", "scaler",
+  "sentry", "glean", "scaler", "lenskart",
   // Global Product Giants (well-known, high prestige)
   "grab", "gojek", "tiktok", "coupang", "tokopedia", "shopee", "agoda",
   "booking.com", "bookingcom", "expedia", "tripadvisor", "airwallex", "wise", "revolut",
@@ -51,14 +51,14 @@ const TIER2 = new Set([
   "barclays", "deutsche-bank", "hsbc", "bny-mellon", "blackrock", "fidelity", "capital-one",
   "wells-fargo", "bank-of-america", "citi", "rbc", "ubs", "blackstone", "natwest",
   "aqr-capital-management", "societe-generale", "bnp-paribas", "nasdaq", "cme-group",
-  "interactive-brokers", "msci", "factset", "bloomberg",
+  "interactive-brokers", "msci", "factset", "bloomberg", "edelweiss",
   // Enterprise / Legacy Tech MNCs
   "oracle", "cisco", "intel", "ibm", "dell", "sap", "vmware", "qualys",
   "akamai", "nutanix", "netapp", "splunk", "commvault", "symantec", "veritas",
   "fortinet", "f5-networks", "citrix", "opentext", "teradata", "informatica",
   "tableau", "microstrategy", "cloudera", "singlestore", "couchbase", "yugabyte",
   "synopsys", "cadence", "ansys", "mathworks", "national-instruments", "garmin",
-  "arista-networks", "juniper", "ericsson", "nokia", "siemens", "schneider-electric",
+  "arista-networks", "juniper", "juniper-networks", "bosch", "ericsson", "nokia", "siemens", "schneider-electric",
   "honeywell", "ge-digital", "ge-healthcare", "general-electric", "general-motors",
   "boeing", "hp", "hpe", "amd", "texas-instruments", "broadcom", "mobileye",
   "western-digital", "pure-storage", "netapp", "cohesity", "rubrik", "druva",
@@ -92,7 +92,7 @@ const TIER2 = new Set([
   "indeedcom", "indeed", "glassdoor", "ziprecruiter", "linkedin",
   "ola", "rapido", "swiggy", "zomato", "oyo", "paytm", "nykaa",
   "airtel", "jio", "kotak-mahindra-bank", "axis-bank", "hdfc", "icici",
-  "national-payments-coorperation-india",
+  "national-payments-corporation-of-india", "lendingkart",
   "tech-mahindra", "hcl",
   // Other well-known product companies
   "atlassian", "canva", "xero", "seek", "realestate-com-au",
@@ -137,7 +137,7 @@ const T1_INDIAN_UNICORNS = new Set([
   "ola", "oyo", "nykaa", "sharechat", "hotstar", "myntra", "cars24",
   "blinkit", "delhivery", "juspay", "cashfree", "darwinbox",
   "innovaccer", "clevertap", "moengage", "browserstack", "chargebee",
-  "sentry", "glean", "scaler",
+  "sentry", "glean", "scaler", "lenskart",
 ]);
 const T1_AI_AUTONOMOUS = new Set([
   "openai", "anthropic", "deepmind", "waymo", "cruise-automation",
@@ -156,7 +156,7 @@ const T2_BANKS_FINANCE = new Set([
   "barclays", "deutsche-bank", "hsbc", "bny-mellon", "blackrock", "fidelity", "capital-one",
   "wells-fargo", "bank-of-america", "citi", "rbc", "ubs", "blackstone", "natwest",
   "aqr-capital-management", "societe-generale", "bnp-paribas", "nasdaq", "cme-group",
-  "interactive-brokers", "msci", "factset", "bloomberg",
+  "interactive-brokers", "msci", "factset", "bloomberg", "edelweiss",
 ]);
 const T2_ENTERPRISE_TECH = new Set([
   "oracle", "cisco", "intel", "ibm", "dell", "sap", "vmware", "qualys",
@@ -164,7 +164,7 @@ const T2_ENTERPRISE_TECH = new Set([
   "fortinet", "f5-networks", "citrix", "opentext", "teradata", "informatica",
   "tableau", "microstrategy", "cloudera", "singlestore", "couchbase", "yugabyte",
   "synopsys", "cadence", "mathworks", "national-instruments", "garmin",
-  "arista-networks", "ericsson", "nokia", "siemens", "schneider-electric",
+  "arista-networks", "juniper", "juniper-networks", "bosch", "ericsson", "nokia", "siemens", "schneider-electric",
   "honeywell", "ge-digital", "ge-healthcare", "general-electric", "general-motors",
   "boeing", "hp", "hpe", "texas-instruments", "western-digital",
   "pure-storage", "cohesity", "rubrik", "druva",
@@ -187,7 +187,7 @@ const T2_MID_GLOBAL = new Set([
 const T2_INDIAN_PRODUCT = new Set([
   "ola", "swiggy", "zomato", "oyo", "paytm", "nykaa", "sharechat",
   "airtel", "jio", "kotak-mahindra-bank", "axis-bank",
-  "national-payments-coorperation-india",
+  "national-payments-corporation-of-india", "lendingkart",
   "qualtrics", "gainsight", "amplitude", "mixpanel", "liveramp", "criteo",
   "pubmatic", "quantcast", "the-trade-desk",
   "samsara", "motive", "toast", "gusto", "rippling",
@@ -246,9 +246,11 @@ export default function CompaniesPage() {
 
   // Filter companies
   const filtered = allCompanies.filter((c) => {
+    const q = search.toLowerCase();
     const matchesSearch =
-      c.name.toLowerCase().includes(search.toLowerCase()) ||
-      c.normalizedName.toLowerCase().includes(search.toLowerCase());
+      c.name.toLowerCase().includes(q) ||
+      c.normalizedName.toLowerCase().includes(q) ||
+      formatCompanyName(c.name).toLowerCase().includes(q);
 
     if (!matchesSearch) return false;
 

@@ -44,7 +44,8 @@ if (fs.existsSync(leetcodeCachePath)) {
 function getVerifiedLeetCodeTags(problem) {
   if (problem.platform !== 'leetcode') return null;
   const extId = String(problem.externalId || problem.id);
-  const dsSlugNorm = normalizeSlugKey(problem.slug);
+  const urlSlugMatch = String(problem.canonicalUrl || '').match(/leetcode\.com\/problems\/([^/?#]+)/i);
+  const dsSlugNorm = normalizeSlugKey(urlSlugMatch ? urlSlugMatch[1] : problem.slug);
   const dsTitleNorm = normalizeSlugKey(problem.title);
 
   const byId = cacheById[extId];
@@ -391,34 +392,36 @@ const GOLDEN_BENCHMARK_MAP = {
   '7':    { primary: 'Bit Manipulation & Math', secondary: [] },
 
   // GFG & Non-LeetCode Curated Problems (explicit so zero bogus LC cache collisions)
-  '3977': { primary: 'Two Pointers', secondary: ['Sorting & Search'] },
-  '3978': { primary: 'Sliding Window', secondary: ['Hash Maps / Hash Sets'] },
-  '3979': { primary: "Kadane's Algorithm", secondary: ['Dynamic Programming'] },
-  '3980': { primary: 'Merge Intervals', secondary: ['Sorting & Search'] },
-  '3981': { primary: 'Merge Intervals', secondary: ['Heap / Priority Queue'] },
-  '3982': { primary: 'Merge Intervals', secondary: ['Heap / Priority Queue'] },
-  '3983': { primary: 'Merge Intervals', secondary: ['Heap / Priority Queue'] },
-  '3984': { primary: 'Stack', secondary: [] },
-  '3985': { primary: 'Binary Search', secondary: [] },
-  '3986': { primary: 'Binary Search', secondary: [] },
-  '3987': { primary: 'Binary Search', secondary: [] },
-  '3988': { primary: 'Binary Search', secondary: [] },
-  '3989': { primary: 'Binary Search', secondary: ['Greedy Algorithms'] },
-  '3990': { primary: 'Binary Search', secondary: ['Greedy Algorithms'] },
-  '3991': { primary: 'Heap / Priority Queue', secondary: ['Quickselect'] },
-  '3992': { primary: 'Heap / Priority Queue', secondary: ['Divide and Conquer'] },
-  '3993': { primary: 'Backtracking', secondary: ['Two Pointers'] },
-  '3994': { primary: 'Backtracking', secondary: [] },
-  '3995': { primary: 'Backtracking', secondary: [] },
-  '3996': { primary: 'Backtracking', secondary: [] },
-  '3997': { primary: 'Graph DFS/BFS', secondary: [] },
-  '3998': { primary: 'Graph DFS/BFS', secondary: [] },
-  '3999': { primary: 'Graph DFS/BFS', secondary: [] },
-  '4000': { primary: 'Graph DFS/BFS', secondary: ['Union-Find / Disjoint Set (DSU)'] },
-  '4001': { primary: 'Graph DFS/BFS', secondary: ['Topological Sort'] },
-  '4002': { primary: 'Topological Sort', secondary: ['Graph DFS/BFS'] },
-  '4003': { primary: 'Graph DFS/BFS', secondary: ['Shortest Path'] },
-  '4004': { primary: 'Graph DFS/BFS', secondary: ['Heap / Priority Queue', 'Shortest Path'] },
+  'GFG-1': { primary: 'Two Pointers', secondary: ['Sorting & Search'] },
+  'GFG-2': { primary: 'Sliding Window', secondary: ['Hash Maps / Hash Sets'] },
+  'GFG-3': { primary: "Kadane's Algorithm", secondary: ['Dynamic Programming'] },
+  'GFG-4': { primary: 'Merge Intervals', secondary: ['Sorting & Search'] },
+  'GFG-5': { primary: 'Merge Intervals', secondary: ['Heap / Priority Queue'] },
+  'GFG-6': { primary: 'Merge Intervals', secondary: ['Heap / Priority Queue'] },
+  'OTH-1': { primary: 'Merge Intervals', secondary: ['Heap / Priority Queue'] },
+  'OTH-2': { primary: 'Stack', secondary: [] },
+  'GFG-7': { primary: 'Binary Search', secondary: [] },
+  'GFG-8': { primary: 'Binary Search', secondary: [] },
+  'GFG-9': { primary: 'Binary Search', secondary: [] },
+  'GFG-10': { primary: 'Binary Search', secondary: [] },
+  'GFG-11': { primary: 'Binary Search', secondary: ['Greedy Algorithms'] },
+  'GFG-12': { primary: 'Binary Search', secondary: ['Greedy Algorithms'] },
+  'GFG-13': { primary: 'Heap / Priority Queue', secondary: ['Quickselect'] },
+  'GFG-14': { primary: 'Heap / Priority Queue', secondary: ['Divide and Conquer'] },
+  'GFG-15': { primary: 'Backtracking', secondary: ['Two Pointers'] },
+  'GFG-16': { primary: 'Backtracking', secondary: [] },
+  'GFG-17': { primary: 'Backtracking', secondary: [] },
+  'GFG-18': { primary: 'Backtracking', secondary: [] },
+  'GFG-19': { primary: 'Graph DFS/BFS', secondary: [] },
+  'GFG-20': { primary: 'Graph DFS/BFS', secondary: [] },
+  'GFG-21': { primary: 'Graph DFS/BFS', secondary: [] },
+  'GFG-22': { primary: 'Graph DFS/BFS', secondary: ['Union-Find / Disjoint Set (DSU)'] },
+  'GFG-23': { primary: 'Graph DFS/BFS', secondary: ['Topological Sort'] },
+  'GFG-24': { primary: 'Topological Sort', secondary: ['Graph DFS/BFS'] },
+  'GFG-25': { primary: 'Graph DFS/BFS', secondary: ['Shortest Path'] },
+  'GFG-26': { primary: 'Graph DFS/BFS', secondary: ['Heap / Priority Queue', 'Shortest Path'] },
+  // Newly synced 2026 LeetCode problems needing explicit Ground Truth
+  '4085': { primary: 'Binary Tree & BST', secondary: ['Graph DFS/BFS'] },
 };
 
 // ─── TIER 1: EXTRACT SEED.TS CURATED QUESTIONS (Full 24-Pattern Parser) ───────

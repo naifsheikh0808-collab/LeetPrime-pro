@@ -10,7 +10,7 @@ export const SITE_TITLE_DEFAULT =
   "LeetPrime — Beyond LeetCode Pro | Company-Wise DSA & Recency Engine";
 
 export const SITE_DESCRIPTION =
-  "LeetPrime includes 3,426+ LeetCode Pro DSA problems organized company-wise across 659 tech companies. Supercharged with interview recency (30d/3m/6m), 24 algorithmic patterns, smart study planner, and Prime AI placement coaching.";
+  "LeetPrime includes 3,496+ LeetCode Pro DSA problems organized company-wise across 661 tech companies. Supercharged with interview recency (30d/3m/6m), 24 algorithmic patterns, smart study planner, and Prime AI placement coaching.";
 
 export const SITE_KEYWORDS = [
   "LeetPrime",

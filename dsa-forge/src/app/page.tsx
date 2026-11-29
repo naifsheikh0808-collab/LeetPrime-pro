@@ -59,12 +59,12 @@ export default function HomePage() {
 
             {/* Desktop Description: Comprehensive */}
             <p className="hidden sm:block text-slate-300 text-xs sm:text-sm md:text-[15px] leading-relaxed max-w-2xl font-normal">
-              Stop grinding random questions. <strong>LeetPrime</strong> organizes 3,400+ company-wise problems across 659 tech giants into <strong>24 core patterns</strong>—giving you the blueprint to crack any technical interview, backed by live 30-day recency and Prime AI coaching.
+              Stop grinding random questions. <strong>LeetPrime</strong> organizes {stats.totalProblems.toLocaleString()}+ company-wise problems across {stats.totalCompanies} tech giants into <strong>24 core patterns</strong>—giving you the blueprint to crack any technical interview, backed by live 30-day recency and Prime AI coaching.
             </p>
 
             {/* Mobile Description: Punchy & Compact 2-line Clarity */}
             <p className="block sm:hidden text-slate-300 text-xs leading-relaxed font-normal">
-              Stop grinding random questions. Master <strong>Company-wise DSA</strong> through <strong>24 structured patterns</strong> to crack any technical interview across 659 tech giants.
+              Stop grinding random questions. Master <strong>Company-wise DSA</strong> through <strong>24 structured patterns</strong> to crack any technical interview across {stats.totalCompanies} tech giants.
             </p>
 
             {/* Desktop-only value comparison pills (hidden on mobile to eliminate clutter) */}
@@ -140,7 +140,7 @@ export default function HomePage() {
                     <Code2 className="w-3.5 h-3.5 text-emerald-400" /> Question Bank + Recency
                   </span>
                   <span className="text-[10px] text-slate-400 font-mono flex items-center gap-1">
-                    3,426 Qs <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                    {stats.totalProblems.toLocaleString()} Qs <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
                   </span>
                 </button>
               </Link>
@@ -247,7 +247,7 @@ export default function HomePage() {
             </div>
 
             <div className="pt-2 sm:pt-3 border-t border-white/10 flex items-center justify-between text-[11px] sm:text-xs text-slate-400">
-              <span className="truncate">659 Companies Tracked</span>
+              <span className="truncate">{stats.totalCompanies} Companies Tracked</span>
               <Link
                 href="/dsa/companies"
                 className="text-violet-400 hover:text-violet-300 font-semibold flex items-center gap-1 group shrink-0"

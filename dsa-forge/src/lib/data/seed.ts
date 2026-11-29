@@ -218,7 +218,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "tp-16",
-        "externalId": "3977",
+        "externalId": "GFG-1",
         "title": "Triplets with Smaller Sum",
         "slug": "count-triplets-with-sum-smaller-than-x5549",
         "difficulty": "Medium",
@@ -800,7 +800,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "ka-5",
-        "externalId": "3979",
+        "externalId": "GFG-3",
         "title": "Minimum Subarray Sum",
         "slug": "smallest-sum-contiguous-subarray",
         "difficulty": "Easy",
@@ -1080,7 +1080,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "mi-9",
-        "externalId": "3980",
+        "externalId": "GFG-4",
         "title": "Overlapping Intervals",
         "slug": "check-if-any-two-intervals-overlap-among-a-given-set-of-intervals",
         "difficulty": "Easy",
@@ -1224,7 +1224,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "mi-10",
-        "externalId": "3981",
+        "externalId": "GFG-5",
         "title": "Minimum Meeting Rooms",
         "slug": "attend-all-meetings-ii",
         "difficulty": "Hard",
@@ -1242,7 +1242,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "mi-11",
-        "externalId": "3982",
+        "externalId": "GFG-6",
         "title": "Maximum CPU Load",
         "slug": "maximum-cpu-load-from-the-given-list-of-jobs",
         "difficulty": "Hard",
@@ -1260,7 +1260,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "mi-12",
-        "externalId": "3983",
+        "externalId": "OTH-1",
         "title": "Employee Free Time",
         "slug": "problem-challenge-3-employee-free-time-hard",
         "difficulty": "Hard",
@@ -1414,7 +1414,7 @@ export const PATTERNS: Pattern[] = [
     "questions": [
       {
         "id": "stk-10",
-        "externalId": "3984",
+        "externalId": "OTH-2",
         "title": "Reverse a String",
         "slug": "reverse-a-string",
         "difficulty": "Easy",
@@ -1928,7 +1928,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "bs-6",
-        "externalId": "3985",
+        "externalId": "GFG-7",
         "title": "Ceiling / Upper Bound in Sorted Array",
         "slug": "ceil-in-a-sorted-array",
         "difficulty": "Easy",
@@ -1964,7 +1964,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "bs-8",
-        "externalId": "3986",
+        "externalId": "GFG-8",
         "title": "Count Number of Occurrences",
         "slug": "number-of-occurrence2259",
         "difficulty": "Easy",
@@ -1982,7 +1982,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "bs-9",
-        "externalId": "3987",
+        "externalId": "GFG-9",
         "title": "Search in Infinite Sorted Array",
         "slug": "find-position-element-sorted-array-infinite-numbers",
         "difficulty": "Medium",
@@ -2054,7 +2054,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "bs-12",
-        "externalId": "3988",
+        "externalId": "GFG-10",
         "title": "Find Number of Rotations in Sorted Array",
         "slug": "rotation4723",
         "difficulty": "Easy",
@@ -2234,7 +2234,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "bs-15",
-        "externalId": "3989",
+        "externalId": "GFG-11",
         "title": "Aggressive Cows",
         "slug": "aggressive-cows",
         "difficulty": "Hard",
@@ -2252,7 +2252,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "bs-19",
-        "externalId": "3990",
+        "externalId": "GFG-12",
         "title": "Book Allocation Problem",
         "slug": "allocate-minimum-number-of-pages0937",
         "difficulty": "Hard",
@@ -2392,7 +2392,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "hp-5",
-        "externalId": "3991",
+        "externalId": "GFG-13",
         "title": "Kth Smallest Element",
         "slug": "kth-smallest-element5635",
         "difficulty": "Medium",
@@ -2536,7 +2536,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "hp-11",
-        "externalId": "3992",
+        "externalId": "GFG-14",
         "title": "Merge K Sorted Arrays",
         "slug": "merge-k-sorted-arrays",
         "difficulty": "Hard",
@@ -2695,7 +2695,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "bt-10",
-        "externalId": "3995",
+        "externalId": "GFG-17",
         "title": "Sum of Digits of a Number",
         "slug": "sum-of-digits1742",
         "difficulty": "Easy",
@@ -2714,7 +2714,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "bt-9",
-        "externalId": "3994",
+        "externalId": "GFG-16",
         "title": "Check if Array is Sorted",
         "slug": "check-if-an-array-is-sorted0701",
         "difficulty": "Easy",
@@ -2733,7 +2733,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "bt-8",
-        "externalId": "3993",
+        "externalId": "GFG-15",
         "title": "Check if String is Palindrome",
         "slug": "palindrome-string0817",
         "difficulty": "Easy",
@@ -2752,7 +2752,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "bt-11",
-        "externalId": "3996",
+        "externalId": "GFG-18",
         "title": "Remove All Occurrences of Character",
         "slug": "remove-all-occurrences-of-a-character-in-a-string",
         "difficulty": "Easy",
@@ -3556,7 +3556,7 @@ export const PATTERNS: Pattern[] = [
     "questions": [
       {
         "id": "graph-6",
-        "externalId": "3997",
+        "externalId": "GFG-19",
         "title": "Print Adjacency List for Graph",
         "slug": "print-adjacency-list-1587115620",
         "difficulty": "Easy",
@@ -3574,7 +3574,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "graph-7",
-        "externalId": "3998",
+        "externalId": "GFG-20",
         "title": "Depth First Traversal (DFS) of Graph",
         "slug": "depth-first-traversal-for-a-graph",
         "difficulty": "Easy",
@@ -3592,7 +3592,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "graph-8",
-        "externalId": "3999",
+        "externalId": "GFG-21",
         "title": "Breadth First Traversal (BFS) of Graph",
         "slug": "bfs-traversal-of-graph",
         "difficulty": "Easy",
@@ -3610,7 +3610,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "graph-15",
-        "externalId": "4003",
+        "externalId": "GFG-25",
         "title": "Shortest Path in Undirected Graph",
         "slug": "shortest-path-in-undirected-graph-having-unit-distance",
         "difficulty": "Easy",
@@ -3736,7 +3736,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "graph-10",
-        "externalId": "4000",
+        "externalId": "GFG-22",
         "title": "Detect Cycle in Undirected Graph",
         "slug": "detect-cycle-in-an-undirected-graph",
         "difficulty": "Medium",
@@ -3754,7 +3754,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "graph-11",
-        "externalId": "4001",
+        "externalId": "GFG-23",
         "title": "Detect Cycle in Directed Graph",
         "slug": "detect-cycle-in-a-directed-graph",
         "difficulty": "Medium",
@@ -3772,7 +3772,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "graph-12",
-        "externalId": "4002",
+        "externalId": "GFG-24",
         "title": "Topological Sort",
         "slug": "topological-sort",
         "difficulty": "Medium",
@@ -3808,7 +3808,7 @@ export const PATTERNS: Pattern[] = [
       },
       {
         "id": "graph-16",
-        "externalId": "4004",
+        "externalId": "GFG-26",
         "title": "Dijkstra's Shortest Path Algorithm",
         "slug": "implementing-dijkstra-set-1-adjacency-matrix",
         "difficulty": "Medium",

@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: SITE_TITLE_DEFAULT,
     description:
-      "All 3,426+ LeetCode Pro company DSA questions supercharged with real-time recency, 24 patterns & company tiers.",
+      "All 3,496+ LeetCode Pro company DSA questions supercharged with real-time recency, 24 patterns & company tiers.",
     url: SITE_URL,
     siteName: SITE_NAME,
     locale: "en_US",
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: SITE_TITLE_DEFAULT,
     description:
-      "All 3,426+ LeetCode Pro company DSA questions supercharged with real-time recency, 24 patterns & company tiers.",
+      "All 3,496+ LeetCode Pro company DSA questions supercharged with real-time recency, 24 patterns & company tiers.",
     images: ["/opengraph-image"],
   },
   ...(GOOGLE_SITE_VERIFICATION

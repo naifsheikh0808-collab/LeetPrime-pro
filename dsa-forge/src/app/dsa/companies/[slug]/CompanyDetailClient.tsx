@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Building2, ArrowLeft, ExternalLink, Calendar, Target, Search, ArrowUpDown, Filter } from "lucide-react";
-import { getCompanyBySlug, getCompanyProblems, getAllPatterns } from "@/lib/db";
+import { getCompanyBySlug, getCompanyProblems, getAllPatterns, matchesProblemSearch, getProblemSearchRank } from "@/lib/db";
+import { formatCompanyName } from "@/lib/market-stats";
 import {
   getExtraDatasetPatterns,
   matchesPatternValue,
@@ -34,9 +35,11 @@ export function CompanyDetailClient({ slug }: { slug: string }) {
   const [selectedTimeframe, setSelectedTimeframe] = useState<string>("ALL");
   const [sortBy, setSortBy] = useState<SortOption>("most_asked");
 
+  const displayName = formatCompanyName(company.name);
+
   // Filter problems
   const filtered = rawProblems.filter(({ problem }) => {
-    const matchesSearch = problem.title.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch = matchesProblemSearch(problem, search);
 
     const matchesPattern =
       !selectedPattern || matchesPatternValue(problem, selectedPattern);
@@ -62,6 +65,12 @@ export function CompanyDetailClient({ slug }: { slug: string }) {
     filtered.sort((a, b) => a.problem.title.localeCompare(b.problem.title));
   }
 
+  if (search.trim()) {
+    filtered.sort(
+      (a, b) => getProblemSearchRank(a.problem, search) - getProblemSearchRank(b.problem, search)
+    );
+  }
+
   return (
     <div className="space-y-8 max-w-7xl mx-auto pb-12">
       <div>
@@ -80,7 +89,7 @@ export function CompanyDetailClient({ slug }: { slug: string }) {
             </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-white">{company.name}</h1>
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-white">{displayName}</h1>
                 <Badge variant="violet">Target Company</Badge>
               </div>
               <p className="text-xs sm:text-sm text-slate-400">
@@ -99,7 +108,7 @@ export function CompanyDetailClient({ slug }: { slug: string }) {
       <div className="p-4 rounded-2xl bg-[#10131f]/70 border border-white/10 backdrop-blur-md space-y-3">
         <div className="flex items-center justify-between border-b border-white/5 pb-3">
           <span className="text-xs font-bold text-slate-300 flex items-center gap-2">
-            <Filter className="w-4 h-4 text-violet-400" /> Sort & Filter {company.name} Questions
+            <Filter className="w-4 h-4 text-violet-400" /> Sort &amp; Filter {displayName} Questions
           </span>
           <span className="text-xs text-slate-400">
             Showing <strong className="text-white">{filtered.length}</strong> of {rawProblems.length} questions
@@ -112,7 +121,7 @@ export function CompanyDetailClient({ slug }: { slug: string }) {
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              placeholder="Filter title..."
+              placeholder="Filter title or #ID..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full bg-[#0c0e17] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-violet-500/50"
@@ -226,9 +235,12 @@ export function CompanyDetailClient({ slug }: { slug: string }) {
                   <td className="py-4 px-5 font-semibold text-white group-hover:text-violet-300 transition-colors">
                     <Link
                       href={`/dsa/questions/${problem.slug}`}
-                      className="text-violet-300 hover:underline hover:text-violet-200 transition-colors"
+                      className="text-violet-300 hover:underline hover:text-violet-200 transition-colors inline-flex items-baseline gap-1.5"
                     >
-                      {problem.title}
+                      <span className="text-[11px] font-mono text-slate-500 font-normal shrink-0">
+                        #{problem.externalId}
+                      </span>
+                      <span>{problem.title}</span>
                     </Link>
                   </td>
                   <td className="py-4 px-5">

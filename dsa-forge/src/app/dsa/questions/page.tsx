@@ -12,7 +12,7 @@ import {
   CalendarDays,
   CalendarRange,
 } from "lucide-react";
-import { getAllPatterns, isSolvedStatus, TOP_PROBLEMS } from "@/lib/db";
+import { getAllPatterns, getProblemSearchRank, isSolvedStatus, matchesProblemSearch, TOP_PROBLEMS } from "@/lib/db";
 import {
   getExtraDatasetPatterns,
   getPatternByNameOrSlug,
@@ -190,7 +190,7 @@ function QuestionsPageContent() {
   /* apply all filters */
   let problems = TOP_PROBLEMS.filter((p) => {
     const matchesTf = matchesTimeframe(p, selectedTimeframe);
-    const matchesSearch = p.title.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch = matchesProblemSearch(p, search);
     const matchesDiff =
       selectedDifficulty.length === 0 || selectedDifficulty.includes(p.difficulty);
     const matchesPattern =
@@ -259,6 +259,13 @@ function QuestionsPageContent() {
   } else if (sortBy === "recency") {
     problems = [...problems].sort(
       (a, b) => bestRecency(a.timeframes) - bestRecency(b.timeframes)
+    );
+  }
+
+  // Float exact ID matches (e.g. searching "1", "#146", "GFG-1") above substring matches
+  if (search.trim()) {
+    problems = [...problems].sort(
+      (a, b) => getProblemSearchRank(a, search) - getProblemSearchRank(b, search)
     );
   }
 
@@ -355,7 +362,7 @@ function QuestionsPageContent() {
           <input
             id="questions-search"
             type="text"
-            placeholder="Search questions..."
+            placeholder="Search by title or #ID (e.g. 146, GFG-1)..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-[#0c0e17] border border-white/10 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-violet-500/50 transition-colors"
@@ -537,9 +544,12 @@ function QuestionsPageContent() {
                       <td className="py-4 px-5 font-semibold text-white group-hover:text-violet-300 transition-colors">
                         <Link
                           href={`/dsa/questions/${prob.slug}`}
-                          className="text-violet-300 hover:underline hover:text-violet-200 transition-colors"
+                          className="text-violet-300 hover:underline hover:text-violet-200 transition-colors inline-flex items-baseline gap-1.5"
                         >
-                          {prob.title}
+                          <span className="text-[11px] font-mono text-slate-500 font-normal shrink-0">
+                            #{prob.externalId}
+                          </span>
+                          <span>{prob.title}</span>
                         </Link>
                       </td>
 

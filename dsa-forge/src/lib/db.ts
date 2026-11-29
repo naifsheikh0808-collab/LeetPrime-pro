@@ -87,6 +87,36 @@ export function getProblemsForPattern(patternName: string): PatternQuestion[] {
   return pattern?.questions ?? [];
 }
 
+/**
+ * Canonical match helper: matches problem title OR problem ID / externalId (with or without leading `#`).
+ */
+export function matchesProblemSearch(problem: Problem, query: string): boolean {
+  const raw = query.trim().toLowerCase();
+  if (!raw) return true;
+
+  if (problem.title.toLowerCase().includes(raw)) return true;
+
+  const cleanIdQuery = raw.replace(/^#/, "").trim();
+  if (!cleanIdQuery) return true;
+
+  const ext = String(problem.externalId || "").toLowerCase();
+  const id = String(problem.id || "").toLowerCase();
+  return ext.includes(cleanIdQuery) || id.includes(cleanIdQuery);
+}
+
+/**
+ * Computes relevance rank when searching so exact ID matches (e.g. typing `1` or `#146` or `GFG-2`)
+ * appear immediately at the top ahead of partial ID/title substring matches.
+ */
+export function getProblemSearchRank(problem: Problem, query: string): number {
+  const clean = query.trim().toLowerCase().replace(/^#/, "").trim();
+  if (!clean) return 1;
+  const ext = String(problem.externalId || "").toLowerCase();
+  const id = String(problem.id || "").toLowerCase();
+  if (ext === clean || id === clean) return 0;
+  return 1;
+}
+
 export function filterProblems(opts: {
   difficulty?: Difficulty[];
   pattern?: string;
@@ -112,8 +142,7 @@ export function filterProblems(opts: {
     problems = problems.filter((p) => p.timeframes.includes(opts.timeframe!));
   }
   if (opts.search) {
-    const q = opts.search.toLowerCase();
-    problems = problems.filter((p) => p.title.toLowerCase().includes(q));
+    problems = problems.filter((p) => matchesProblemSearch(p, opts.search!));
   }
   if (opts.platform) {
     problems = problems.filter((p) => p.platform === opts.platform);
@@ -128,10 +157,66 @@ const PROGRESS_KEY = "dsaforge_progress";
 export const NOTES_STORAGE_KEY = "dsaforge_notes_store";
 export const GUEST_NOTES_KEY = "dsaforge_guest_notes";
 export const NOTES_UPDATED_EVENT = "dsaforge:notes-updated";
+const LEGACY_NONLC_MIGRATION_FLAG = "dsaforge_migrated_nonlc_ids_v1";
+
+const LEGACY_NONLC_ID_MAP: Record<string, string> = {
+  "3977": "GFG-1", "3978": "GFG-2", "3979": "GFG-3", "3980": "GFG-4",
+  "3981": "GFG-5", "3982": "GFG-6", "3983": "OTH-1", "3984": "OTH-2",
+  "3985": "GFG-7", "3986": "GFG-8", "3987": "GFG-9", "3988": "GFG-10",
+  "3989": "GFG-11", "3990": "GFG-12", "3991": "GFG-13", "3992": "GFG-14",
+  "3993": "GFG-15", "3994": "GFG-16", "3995": "GFG-17", "3996": "GFG-18",
+  "3997": "GFG-19", "3998": "GFG-20", "3999": "GFG-21", "4000": "GFG-22",
+  "4001": "GFG-23", "4002": "GFG-24", "4003": "GFG-25", "4004": "GFG-26",
+};
+
+/**
+ * One-time safe migration of pre-sync GFG/Other keys (`3977`–`4004` -> `GFG-*`/`OTH-*`).
+ * Runs at most once per browser so newly added LeetCode `#3978..#4003` never collide later.
+ */
+function ensureLegacyNonLcMigrated(): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (localStorage.getItem(LEGACY_NONLC_MIGRATION_FLAG) === "1") return;
+
+    const rawProg = localStorage.getItem(PROGRESS_KEY);
+    if (rawProg) {
+      const parsed = JSON.parse(rawProg) as Record<string, UserProgress>;
+      let changed = false;
+      for (const [oldKey, newKey] of Object.entries(LEGACY_NONLC_ID_MAP)) {
+        if (parsed[oldKey]) {
+          if (!parsed[newKey]) {
+            parsed[newKey] = { ...parsed[oldKey], problemId: newKey };
+          }
+          delete parsed[oldKey];
+          changed = true;
+        }
+      }
+      if (changed) localStorage.setItem(PROGRESS_KEY, JSON.stringify(parsed));
+    }
+
+    for (const storeKey of [NOTES_STORAGE_KEY, GUEST_NOTES_KEY]) {
+      const rawNotes = localStorage.getItem(storeKey);
+      if (!rawNotes) continue;
+      const parsedNotes = JSON.parse(rawNotes) as Record<string, string>;
+      let notesChanged = false;
+      for (const [oldKey, newKey] of Object.entries(LEGACY_NONLC_ID_MAP)) {
+        if (parsedNotes[oldKey] !== undefined) {
+          if (parsedNotes[newKey] === undefined) parsedNotes[newKey] = parsedNotes[oldKey];
+          delete parsedNotes[oldKey];
+          notesChanged = true;
+        }
+      }
+      if (notesChanged) localStorage.setItem(storeKey, JSON.stringify(parsedNotes));
+    }
+
+    localStorage.setItem(LEGACY_NONLC_MIGRATION_FLAG, "1");
+  } catch {}
+}
 
 /** Helper to read all persisted notes synchronously from local storage. */
 export function getAllStoredNotes(): Record<string, string> {
   if (typeof window === "undefined") return {};
+  ensureLegacyNonLcMigrated();
   try {
     const raw = localStorage.getItem(NOTES_STORAGE_KEY);
     if (raw) return JSON.parse(raw);
@@ -255,6 +340,7 @@ function canonicalizeProgress(
 
 export function loadProgress(): Record<string, UserProgress> {
   if (typeof window === "undefined") return {};
+  ensureLegacyNonLcMigrated();
   try {
     const raw = localStorage.getItem(PROGRESS_KEY);
     if (!raw) return {};

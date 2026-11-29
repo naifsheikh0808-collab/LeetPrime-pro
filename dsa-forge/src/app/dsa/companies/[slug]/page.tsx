@@ -2,15 +2,12 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCompanyBySlug, getCompanyProblems } from "@/lib/db";
+import { formatCompanyName } from "@/lib/market-stats";
 import { buildAbsoluteUrl, buildPageMetadata } from "@/lib/seo";
 import { CompanyDetailClient } from "./CompanyDetailClient";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
-}
-
-function formatCompanyDisplayName(name: string): string {
-  return name.replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -26,7 +23,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     });
   }
 
-  const displayName = formatCompanyDisplayName(company.name);
+  const displayName = formatCompanyName(company.name);
   const totalQuestions = getCompanyProblems(company.id).length;
 
   return buildPageMetadata({
@@ -52,7 +49,7 @@ async function CompanyServerContent({ params }: PageProps) {
     notFound();
   }
 
-  const displayName = formatCompanyDisplayName(company.name);
+  const displayName = formatCompanyName(company.name);
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",

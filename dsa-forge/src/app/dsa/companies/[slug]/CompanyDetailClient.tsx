@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Building2, ArrowLeft, ExternalLink, Calendar, Target, Search, ArrowUpDown, Filter } from "lucide-react";
 import { getCompanyBySlug, getCompanyProblems, getAllPatterns, matchesProblemSearch, getProblemSearchRank } from "@/lib/db";
+import { getCompanyTierLabel } from "@/lib/company-tiers";
 import { formatCompanyName } from "@/lib/market-stats";
 import {
   getExtraDatasetPatterns,
@@ -36,6 +37,7 @@ export function CompanyDetailClient({ slug }: { slug: string }) {
   const [sortBy, setSortBy] = useState<SortOption>("most_asked");
 
   const displayName = formatCompanyName(company.name);
+  const tierLabel = getCompanyTierLabel(company.normalizedName);
 
   // Filter problems
   const filtered = rawProblems.filter(({ problem }) => {
@@ -88,9 +90,9 @@ export function CompanyDetailClient({ slug }: { slug: string }) {
               <Building2 className="w-8 h-8" />
             </div>
             <div>
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex flex-wrap items-center gap-2 mb-1">
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-white">{displayName}</h1>
-                <Badge variant="violet">Target Company</Badge>
+                <Badge variant="violet">{tierLabel} Company</Badge>
               </div>
               <p className="text-xs sm:text-sm text-slate-400">
                 {company.easyCount} Easy · {company.mediumCount} Medium · {company.hardCount} Hard

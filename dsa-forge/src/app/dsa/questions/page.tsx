@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useState, useEffect, useMemo, useDeferredValue, useTransition, Suspense } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Search,
@@ -11,22 +11,31 @@ import {
   Zap,
   CalendarDays,
   CalendarRange,
+  Loader2,
+  X,
+  ChevronDown,
+  ArrowUp,
 } from "lucide-react";
-import { getAllPatterns, getProblemSearchRank, isSolvedStatus, matchesProblemSearch, TOP_PROBLEMS } from "@/lib/db";
+import { getAllPatterns, isSolvedStatus, TOP_PROBLEMS } from "@/lib/db";
 import { formatPriorityScore } from "@/lib/priority";
 import {
   getExtraDatasetPatterns,
   getPatternByNameOrSlug,
   matchesPatternValue,
 } from "@/lib/pattern-map";
+import { QuestionsBankSkeleton } from "@/components/dsa/QuestionsBankSkeleton";
 import { DifficultyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useProgressStore } from "@/hooks/use-progress";
 import type { Difficulty, ProgressStatus, Timeframe } from "@/lib/types";
 
-/* ─── Types ─────────────────────────────────────────────────── */
+/* ─── Types & Constants ──────────────────────────────────────── */
 type TimeframeId = "30d" | "3m" | "6m" | "8-12m" | "ALL";
+type SortOption = "priority" | "difficulty" | "title" | "recency" | "pedagogical";
 const DIFFICULTIES: Difficulty[] = ["Easy", "Medium", "Hard"];
+const INITIAL_VISIBLE_ROWS = 50;
+const RECENCY_ORDER: Record<string, number> = { "30d": 1, "3m": 2, "6m": 3, "6m+": 4, all: 5 };
+const DIFFICULTY_ORDER: Record<Difficulty, number> = { Easy: 1, Medium: 2, Hard: 3 };
 
 /* ─── Timeframe config ───────────────────────────────────────── */
 const TIMEFRAME_CARDS: Array<{
@@ -97,7 +106,7 @@ const TIMEFRAME_CARDS: Array<{
   },
 ];
 
-/* ─── Timeframe filter helper ────────────────────────────────── */
+/* ─── Timeframe filter helper & module-scope static indexes ─── */
 function matchesTimeframe(p: (typeof TOP_PROBLEMS)[0], tf: TimeframeId) {
   if (tf === "ALL") return true;
   if (tf === "30d") return p.timeframes.includes("30d");
@@ -109,6 +118,55 @@ function matchesTimeframe(p: (typeof TOP_PROBLEMS)[0], tf: TimeframeId) {
       p.timeframes.includes("all" as Timeframe)
     );
   return true;
+}
+
+const ALL_PATTERNS = getAllPatterns();
+const EXTRA_PATTERNS = getExtraDatasetPatterns();
+
+const TIMEFRAME_COUNTS: Record<TimeframeId, number> = {
+  "30d": 0,
+  "3m": 0,
+  "6m": 0,
+  "8-12m": 0,
+  ALL: TOP_PROBLEMS.length,
+};
+
+const SEARCH_INDEX = new Map<
+  string,
+  { titleLower: string; extLower: string; idLower: string; bestRecency: number }
+>();
+
+for (const p of TOP_PROBLEMS) {
+  if (p.timeframes.includes("30d")) TIMEFRAME_COUNTS["30d"]++;
+  if (p.timeframes.includes("3m")) TIMEFRAME_COUNTS["3m"]++;
+  if (p.timeframes.includes("6m")) TIMEFRAME_COUNTS["6m"]++;
+  if (p.timeframes.includes("6m+" as Timeframe) || p.timeframes.includes("all" as Timeframe)) {
+    TIMEFRAME_COUNTS["8-12m"]++;
+  }
+
+  let best = 99;
+  for (const tf of p.timeframes) {
+    const r = RECENCY_ORDER[tf] ?? 99;
+    if (r < best) best = r;
+  }
+
+  SEARCH_INDEX.set(p.id, {
+    titleLower: p.title.toLowerCase(),
+    extLower: String(p.externalId || "").toLowerCase(),
+    idLower: String(p.id || "").toLowerCase(),
+    bestRecency: best,
+  });
+}
+
+const GLOBAL_PEDAGOGICAL_RANK = new Map<string, number>();
+for (const pat of ALL_PATTERNS) {
+  for (const q of pat.questions) {
+    const rank = pat.orderIndex * 1000 + q.orderIndex;
+    if (!GLOBAL_PEDAGOGICAL_RANK.has(String(q.externalId))) {
+      GLOBAL_PEDAGOGICAL_RANK.set(String(q.externalId), rank);
+      GLOBAL_PEDAGOGICAL_RANK.set(q.slug, rank);
+    }
+  }
 }
 
 /* ─── Recency badge ──────────────────────────────────────────── */
@@ -136,21 +194,25 @@ function RecencyBadge({ timeframes }: { timeframes: string[] }) {
 
 /* ─── Page ───────────────────────────────────────────────────── */
 function QuestionsPageContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const patternParam = searchParams.get("pattern");
   const statusParam = searchParams.get("status");
 
   const [selectedTimeframe, setSelectedTimeframe] = useState<TimeframeId>("ALL");
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty[]>([]);
   const [selectedPattern, setSelectedPattern] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<"ALL" | ProgressStatus>("ALL");
-  const [sortBy, setSortBy] = useState<
-    "priority" | "difficulty" | "title" | "recency" | "pedagogical"
-  >(patternParam ? "pedagogical" : "priority");
+  const [sortBy, setSortBy] = useState<SortOption>(
+    patternParam ? "pedagogical" : "priority"
+  );
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_ROWS);
+  const [isPending, startTransition] = useTransition();
 
-  const patterns = getAllPatterns();
-  const extraPatterns = getExtraDatasetPatterns();
+  const patterns = ALL_PATTERNS;
+  const extraPatterns = EXTRA_PATTERNS;
   const { progress } = useProgressStore();
 
   // Initialize and synchronize selected pattern / status from URL search params if present
@@ -168,6 +230,7 @@ function QuestionsPageContent() {
         setSelectedPattern(decoded);
       }
       setSortBy("pedagogical");
+      setVisibleCount(INITIAL_VISIBLE_ROWS);
     }
   }, [patternParam, patterns]);
 
@@ -182,98 +245,174 @@ function QuestionsPageContent() {
     } else {
       setSelectedStatus("ALL");
     }
+    setVisibleCount(INITIAL_VISIBLE_ROWS);
   }, [statusParam]);
 
-  function cardCount(tfId: TimeframeId) {
-    return TOP_PROBLEMS.filter((p) => matchesTimeframe(p, tfId)).length;
-  }
+  // Cache matching problem IDs for selected pattern so keystrokes do O(1) Set lookups
+  const patternMatchIds = useMemo(() => {
+    if (!selectedPattern) return null;
+    const ids = new Set<string>();
+    for (const p of TOP_PROBLEMS) {
+      if (matchesPatternValue(p, selectedPattern)) ids.add(p.id);
+    }
+    return ids;
+  }, [selectedPattern]);
 
-  /* apply all filters */
-  let problems = TOP_PROBLEMS.filter((p) => {
-    const matchesTf = matchesTimeframe(p, selectedTimeframe);
-    const matchesSearch = matchesProblemSearch(p, search);
-    const matchesDiff =
-      selectedDifficulty.length === 0 || selectedDifficulty.includes(p.difficulty);
-    const matchesPattern =
-      !selectedPattern || matchesPatternValue(p, selectedPattern);
-    const currentStatus = progress[p.id]?.status ?? "todo";
-    const matchesStatus =
-      selectedStatus === "ALL"
-        ? true
-        : selectedStatus === "solved"
-        ? isSolvedStatus(currentStatus)
-        : currentStatus === selectedStatus;
-    return matchesTf && matchesSearch && matchesDiff && matchesPattern && matchesStatus;
-  });
+  const activePatternRankMap = useMemo(() => {
+    if (!selectedPattern) return GLOBAL_PEDAGOGICAL_RANK;
+    const activePattern = getPatternByNameOrSlug(selectedPattern);
+    if (!activePattern) return GLOBAL_PEDAGOGICAL_RANK;
+    const map = new Map<string, number>();
+    for (const q of activePattern.questions) {
+      map.set(String(q.externalId), q.orderIndex);
+      map.set(q.slug, q.orderIndex);
+    }
+    return map;
+  }, [selectedPattern]);
 
-  /* sort */
-  const recencyOrder: Record<string, number> = { "30d": 1, "3m": 2, "6m": 3, "6m+": 4, all: 5 };
-  function bestRecency(tf: string[]) {
-    return Math.min(...tf.map((t) => recencyOrder[t] ?? 99));
-  }
+  // Single-pass filter + status tally + combined sort using deferredSearch
+  const { problems, statusCounts } = useMemo(() => {
+    const rawQuery = deferredSearch.trim().toLowerCase();
+    const cleanIdQuery = rawQuery.replace(/^#/, "").trim();
+    const hasSearch = rawQuery.length > 0;
+    const diffSet = selectedDifficulty.length > 0 ? new Set(selectedDifficulty) : null;
 
-  if (sortBy === "pedagogical") {
-    const diffOrder: Record<Difficulty, number> = { Easy: 1, Medium: 2, Hard: 3 };
-    const activePattern = selectedPattern
-      ? getPatternByNameOrSlug(selectedPattern)
-      : undefined;
-    const curatedRank = new Map<string, number>();
+    const filtered: Array<(typeof TOP_PROBLEMS)[0]> = [];
+    let solved = 0;
+    let attempted = 0;
+    let revise = 0;
 
-    if (activePattern) {
-      for (const q of activePattern.questions) {
-        curatedRank.set(String(q.externalId), q.orderIndex);
-        curatedRank.set(q.slug, q.orderIndex);
+    for (const p of TOP_PROBLEMS) {
+      if (!matchesTimeframe(p, selectedTimeframe)) continue;
+      if (diffSet && !diffSet.has(p.difficulty)) continue;
+      if (patternMatchIds && !patternMatchIds.has(p.id)) continue;
+
+      const idx = SEARCH_INDEX.get(p.id);
+      if (hasSearch && idx) {
+        const matchesTitle = idx.titleLower.includes(rawQuery);
+        const matchesId =
+          !cleanIdQuery ||
+          idx.extLower.includes(cleanIdQuery) ||
+          idx.idLower.includes(cleanIdQuery);
+        if (!matchesTitle && !matchesId) continue;
       }
-    } else {
-      for (const pat of patterns) {
-        for (const q of pat.questions) {
-          const rank = pat.orderIndex * 1000 + q.orderIndex;
-          if (!curatedRank.has(String(q.externalId))) {
-            curatedRank.set(String(q.externalId), rank);
-            curatedRank.set(q.slug, rank);
-          }
-        }
+
+      const currentStatus = progress[p.id]?.status ?? "todo";
+      const solvedFlag = isSolvedStatus(currentStatus);
+      if (
+        selectedStatus !== "ALL" &&
+        (selectedStatus === "solved" ? !solvedFlag : currentStatus !== selectedStatus)
+      ) {
+        continue;
       }
+
+      filtered.push(p);
+      if (solvedFlag) solved++;
+      else if (currentStatus === "attempted") attempted++;
+      else if (currentStatus === "revise") revise++;
     }
 
-    const rankOf = (p: (typeof TOP_PROBLEMS)[0]) =>
-      curatedRank.get(String(p.externalId)) ??
-      curatedRank.get(p.slug) ??
+    const rankOfPedagogical = (p: (typeof TOP_PROBLEMS)[0]) =>
+      activePatternRankMap.get(String(p.externalId)) ??
+      activePatternRankMap.get(p.slug) ??
       Number.MAX_SAFE_INTEGER;
 
-    problems = [...problems].sort((a, b) => {
-      const ra = rankOf(a);
-      const rb = rankOf(b);
-      if (ra !== rb) return ra - rb;
-      const da = diffOrder[a.difficulty] ?? 99;
-      const db = diffOrder[b.difficulty] ?? 99;
-      if (da !== db) return da - db;
-      return b.priorityScore - a.priorityScore;
-    });
-  } else if (sortBy === "priority") {
-    problems = [...problems].sort((a, b) => b.priorityScore - a.priorityScore);
-  } else if (sortBy === "title") {
-    problems = [...problems].sort((a, b) => a.title.localeCompare(b.title));
-  } else if (sortBy === "difficulty") {
-    const order = { Easy: 1, Medium: 2, Hard: 3 };
-    problems = [...problems].sort((a, b) => order[a.difficulty] - order[b.difficulty]);
-  } else if (sortBy === "recency") {
-    problems = [...problems].sort(
-      (a, b) => bestRecency(a.timeframes) - bestRecency(b.timeframes)
-    );
-  }
+    const searchRankOf = (p: (typeof TOP_PROBLEMS)[0]) => {
+      if (!cleanIdQuery) return 1;
+      const idx = SEARCH_INDEX.get(p.id);
+      if (!idx) return 1;
+      return idx.extLower === cleanIdQuery || idx.idLower === cleanIdQuery ? 0 : 1;
+    };
 
-  // Float exact ID matches (e.g. searching "1", "#146", "GFG-1") above substring matches
-  if (search.trim()) {
-    problems = [...problems].sort(
-      (a, b) => getProblemSearchRank(a, search) - getProblemSearchRank(b, search)
-    );
-  }
+    filtered.sort((a, b) => {
+      if (hasSearch) {
+        const sDiff = searchRankOf(a) - searchRankOf(b);
+        if (sDiff !== 0) return sDiff;
+      }
+
+      if (sortBy === "pedagogical") {
+        const ra = rankOfPedagogical(a);
+        const rb = rankOfPedagogical(b);
+        if (ra !== rb) return ra - rb;
+        const da = DIFFICULTY_ORDER[a.difficulty] ?? 99;
+        const db = DIFFICULTY_ORDER[b.difficulty] ?? 99;
+        if (da !== db) return da - db;
+        return b.priorityScore - a.priorityScore;
+      }
+      if (sortBy === "priority") {
+        return b.priorityScore - a.priorityScore;
+      }
+      if (sortBy === "title") {
+        return a.title.localeCompare(b.title);
+      }
+      if (sortBy === "difficulty") {
+        return (DIFFICULTY_ORDER[a.difficulty] ?? 99) - (DIFFICULTY_ORDER[b.difficulty] ?? 99);
+      }
+      // recency
+      const ra = SEARCH_INDEX.get(a.id)?.bestRecency ?? 99;
+      const rb = SEARCH_INDEX.get(b.id)?.bestRecency ?? 99;
+      return ra - rb;
+    });
+
+    return {
+      problems: filtered,
+      statusCounts: { solved, attempted, revise },
+    };
+  }, [
+    deferredSearch,
+    selectedTimeframe,
+    selectedDifficulty,
+    patternMatchIds,
+    selectedStatus,
+    sortBy,
+    progress,
+    activePatternRankMap,
+  ]);
+
+  const isFiltering = isPending || search !== deferredSearch;
+  const visibleProblems = problems.slice(0, visibleCount);
+  const remainingCount = Math.max(0, problems.length - visibleProblems.length);
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value);
+    setVisibleCount(INITIAL_VISIBLE_ROWS);
+  };
+
+  const handleTimeframeSelect = (tfId: TimeframeId) => {
+    startTransition(() => {
+      setSelectedTimeframe(tfId);
+      setVisibleCount(INITIAL_VISIBLE_ROWS);
+    });
+  };
 
   const toggleDifficulty = (d: Difficulty) => {
-    setSelectedDifficulty((prev) =>
-      prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]
-    );
+    startTransition(() => {
+      setSelectedDifficulty((prev) =>
+        prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]
+      );
+      setVisibleCount(INITIAL_VISIBLE_ROWS);
+    });
+  };
+
+  const handleStatusChange = (val: "ALL" | ProgressStatus) => {
+    startTransition(() => {
+      setSelectedStatus(val);
+      setVisibleCount(INITIAL_VISIBLE_ROWS);
+    });
+  };
+
+  const handlePatternChange = (val: string) => {
+    startTransition(() => {
+      setSelectedPattern(val);
+      setVisibleCount(INITIAL_VISIBLE_ROWS);
+    });
+  };
+
+  const handleSortChange = (val: SortOption) => {
+    startTransition(() => {
+      setSortBy(val);
+      setVisibleCount(INITIAL_VISIBLE_ROWS);
+    });
   };
 
   return (
@@ -297,14 +436,14 @@ function QuestionsPageContent() {
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
         {TIMEFRAME_CARDS.map((tf) => {
           const isActive = selectedTimeframe === tf.id;
-          const count = cardCount(tf.id);
+          const count = TIMEFRAME_COUNTS[tf.id];
           const Icon = tf.icon;
           return (
             <button
               key={tf.id}
               id={`tf-card-${tf.id}`}
-              onClick={() => setSelectedTimeframe(tf.id)}
-              className={`relative text-left p-4 rounded-2xl border transition-all duration-200 flex flex-col gap-2 overflow-hidden ${
+              onClick={() => handleTimeframeSelect(tf.id)}
+              className={`relative text-left p-4 rounded-2xl border transition-all duration-200 flex flex-col gap-2 overflow-hidden cursor-pointer ${
                 isActive
                   ? `bg-gradient-to-br ${tf.activeGradient} ${tf.activeBorder} ring-1 ${tf.activeRing} shadow-[0_8px_28px_-6px_rgba(124,58,237,0.28)]`
                   : "bg-[#10131f]/70 border-white/10 hover:border-white/25 hover:bg-[#141828]"
@@ -359,15 +498,29 @@ function QuestionsPageContent() {
       <div className="p-4 rounded-2xl bg-[#10131f]/70 border border-white/10 backdrop-blur-md flex flex-col md:flex-row gap-3 items-center justify-between">
         {/* Search */}
         <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          {isFiltering ? (
+            <Loader2 className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-violet-400 animate-spin" />
+          ) : (
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          )}
           <input
             id="questions-search"
             type="text"
             placeholder="Search by title or #ID (e.g. 146, GFG-1)..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[#0c0e17] border border-white/10 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-violet-500/50 transition-colors"
+            onChange={(e) => handleSearchChange(e.target.value)}
+            className="w-full bg-[#0c0e17] border border-white/10 rounded-xl pl-10 pr-8 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-violet-500/50 transition-colors"
           />
+          {search.length > 0 && (
+            <button
+              type="button"
+              onClick={() => handleSearchChange("")}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-0.5 rounded transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
@@ -380,7 +533,7 @@ function QuestionsPageContent() {
                   key={d}
                   id={`diff-toggle-${d.toLowerCase()}`}
                   onClick={() => toggleDifficulty(d)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     active
                       ? d === "Easy"
                         ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
@@ -400,7 +553,7 @@ function QuestionsPageContent() {
           <select
             id="status-select"
             value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value as "ALL" | ProgressStatus)}
+            onChange={(e) => handleStatusChange(e.target.value as "ALL" | ProgressStatus)}
             aria-label="Filter by status"
             className="bg-[#0c0e17] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50 flex-1 sm:flex-initial min-w-[120px]"
           >
@@ -415,7 +568,7 @@ function QuestionsPageContent() {
           <select
             id="pattern-select"
             value={selectedPattern}
-            onChange={(e) => setSelectedPattern(e.target.value)}
+            onChange={(e) => handlePatternChange(e.target.value)}
             className="bg-[#0c0e17] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50 flex-1 sm:flex-initial min-w-[130px]"
           >
             <option value="">All Patterns</option>
@@ -452,7 +605,7 @@ function QuestionsPageContent() {
           <select
             id="sort-select"
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+            onChange={(e) => handleSortChange(e.target.value as SortOption)}
             className="bg-[#0c0e17] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50"
           >
             <option value="priority">Sort: Priority Score</option>
@@ -467,25 +620,38 @@ function QuestionsPageContent() {
       {/* ── Table ──────────────────────────────────────────────── */}
       <div className="rounded-2xl bg-[#10131f]/70 border border-white/10 backdrop-blur-md overflow-hidden">
         <div className="px-5 py-3.5 border-b border-white/10 bg-white/[0.02] flex items-center justify-between text-xs text-slate-400">
-          <span>
-            Showing{" "}
-            <strong className="text-violet-400 font-bold">{problems.length}</strong>{" "}
-            questions
-            {selectedTimeframe !== "ALL" && (
-              <span className="ml-1 text-slate-500">
-                · filtered by{" "}
-                <span className="text-violet-300 font-semibold">
-                  {TIMEFRAME_CARDS.find((t) => t.id === selectedTimeframe)?.label}
+          <span className="flex items-center gap-2 flex-wrap">
+            <span>
+              Showing{" "}
+              <strong className="text-white font-bold">{visibleProblems.length}</strong>
+              {problems.length > visibleProblems.length && (
+                <>
+                  {" "}of{" "}
+                  <strong className="text-violet-400 font-bold">{problems.length}</strong>
+                </>
+              )}{" "}
+              questions
+              {selectedTimeframe !== "ALL" && (
+                <span className="ml-1 text-slate-500">
+                  · filtered by{" "}
+                  <span className="text-violet-300 font-semibold">
+                    {TIMEFRAME_CARDS.find((t) => t.id === selectedTimeframe)?.label}
+                  </span>
                 </span>
+              )}
+            </span>
+            {isFiltering && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-violet-300 bg-violet-500/10 border border-violet-500/25 px-2 py-0.5 rounded-full">
+                <Loader2 className="w-3 h-3 animate-spin" /> Updating
               </span>
             )}
           </span>
           <span className="hidden sm:block text-[11px] text-slate-500">
-            {problems.filter((p) => isSolvedStatus(progress[p.id]?.status)).length} solved
+            {statusCounts.solved} solved
             {" · "}
-            {problems.filter((p) => progress[p.id]?.status === "attempted").length} attempted
+            {statusCounts.attempted} attempted
             {" · "}
-            {problems.filter((p) => progress[p.id]?.status === "revise").length} revise
+            {statusCounts.revise} revise
           </span>
         </div>
 
@@ -503,15 +669,19 @@ function QuestionsPageContent() {
                 <th className="py-3.5 px-5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
-              {problems.length === 0 ? (
+            <tbody
+              className={`divide-y divide-white/5 transition-opacity duration-150 ${
+                isFiltering ? "opacity-60" : "opacity-100"
+              }`}
+            >
+              {visibleProblems.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-16 text-center text-slate-500 text-sm">
                     No questions match your current filters.
                   </td>
                 </tr>
               ) : (
-                problems.map((prob) => {
+                visibleProblems.map((prob) => {
                   const userProg = progress[prob.id]?.status || "todo";
                   const topCompanies = prob.companies.slice(0, 3);
                   const remaining = prob.companies.length - topCompanies.length;
@@ -521,8 +691,12 @@ function QuestionsPageContent() {
                       key={prob.id}
                       className="hover:bg-white/[0.03] transition-colors group cursor-pointer"
                       onClick={(e: React.MouseEvent) => {
-                        if ((e.target as HTMLElement).tagName === "A") return;
-                        window.location.href = `/dsa/questions/${prob.slug}`;
+                        if ((e.target as HTMLElement).closest("a, button")) return;
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+                          window.open(`/dsa/questions/${prob.slug}`, "_blank", "noopener,noreferrer");
+                          return;
+                        }
+                        router.push(`/dsa/questions/${prob.slug}`);
                       }}
                     >
                       {/* Status dot */}
@@ -631,6 +805,56 @@ function QuestionsPageContent() {
             </tbody>
           </table>
         </div>
+
+        {/* Progressive Load More Footer */}
+        {problems.length > INITIAL_VISIBLE_ROWS && (
+          <div className="px-5 py-4 border-t border-white/10 bg-white/[0.02] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span className="text-xs text-slate-400">
+              Showing{" "}
+              <strong className="text-white">{visibleProblems.length}</strong> of{" "}
+              <strong className="text-violet-300">{problems.length}</strong> matching questions
+            </span>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {remainingCount > 0 && (
+                <Button
+                  type="button"
+                  id="load-more-50"
+                  variant="glass"
+                  size="sm"
+                  onClick={() => setVisibleCount((prev) => prev + 50)}
+                  className="border-violet-500/30 hover:border-violet-500/60"
+                >
+                  Load {Math.min(50, remainingCount)} More ({remainingCount} remaining)
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </Button>
+              )}
+              {remainingCount > 50 && (
+                <Button
+                  type="button"
+                  id="load-more-200"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setVisibleCount((prev) => prev + 200)}
+                  className="text-violet-300 hover:text-white border border-white/10"
+                >
+                  +{Math.min(200, remainingCount)} More
+                </Button>
+              )}
+              {visibleProblems.length > INITIAL_VISIBLE_ROWS && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                  className="text-slate-400 hover:text-white"
+                >
+                  <ArrowUp className="w-3.5 h-3.5" /> Top
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -638,7 +862,7 @@ function QuestionsPageContent() {
 
 export default function QuestionsPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-zinc-400">Loading Question Bank...</div>}>
+    <Suspense fallback={<QuestionsBankSkeleton />}>
       <QuestionsPageContent />
     </Suspense>
   );

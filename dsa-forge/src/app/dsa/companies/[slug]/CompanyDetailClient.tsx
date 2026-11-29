@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Building2, ArrowLeft, ExternalLink, Calendar, Target, Search, ArrowUpDown, Filter } from "lucide-react";
 import { getCompanyBySlug, getCompanyProblems, getAllPatterns, matchesProblemSearch, getProblemSearchRank } from "@/lib/db";
+import { formatPriorityScore } from "@/lib/priority";
 import { getCompanyTierLabel } from "@/lib/company-tiers";
 import { formatCompanyName } from "@/lib/market-stats";
 import {
@@ -260,7 +261,7 @@ export function CompanyDetailClient({ slug }: { slug: string }) {
                     </span>
                   </td>
                   <td className="py-4 px-5 text-right font-mono font-bold text-violet-400">
-                    {problem.priorityScore}
+                    {formatPriorityScore(problem.priorityScore)}
                   </td>
                   <td className="py-4 px-5 text-right">
                     <div className="flex items-center justify-end gap-2">

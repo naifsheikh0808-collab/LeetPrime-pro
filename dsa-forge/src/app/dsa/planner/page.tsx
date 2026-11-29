@@ -23,6 +23,7 @@ import { DifficultyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useProgressStore } from "@/hooks/use-progress";
 import { cn } from "@/lib/utils";
+import { formatPriorityScore } from "@/lib/priority";
 import {
   loadPlan,
   savePlan,
@@ -872,7 +873,7 @@ export default function SmartPlannerPage() {
                                 </td>
 
                                 <td className="py-3 px-3 text-right font-mono font-bold text-violet-400 whitespace-nowrap">
-                                  {prob.priorityScore}
+                                  {formatPriorityScore(prob.priorityScore)}
                                 </td>
 
                                 <td className="py-3 px-3 text-right whitespace-nowrap">

@@ -12,6 +12,7 @@ import {
   setGeminiApiKey,
   setGroqApiKey,
 } from "@/lib/ai-keystore";
+import { formatPct } from "@/lib/utils";
 
 // ━━ Constants ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 const MAX_MESSAGE_LENGTH = 1000; // chars per user message
@@ -383,7 +384,7 @@ function buildContextString(context: ClientContext, userMessage: string): string
       probItems.push(`Frequently Asked At: ${prob.companies.slice(0, 8).join(", ")}`);
     }
     if (prob.canonicalUrl) probItems.push(`Canonical URL: ${prob.canonicalUrl}`);
-    if (prob.acceptanceRate) probItems.push(`Acceptance Rate: ${(prob.acceptanceRate * 100).toFixed(1)}%`);
+    if (prob.acceptanceRate) probItems.push(`Acceptance Rate: ${formatPct(prob.acceptanceRate)}`);
     if (prob.userStatus) probItems.push(`User's Current Tracker Status: ${prob.userStatus}`);
     if (prob.userNotes) probItems.push(`User's Notes on this Problem:\n${prob.userNotes}`);
     if (probItems.length > 0) {

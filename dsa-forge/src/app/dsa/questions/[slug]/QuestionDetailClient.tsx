@@ -26,6 +26,7 @@ import { Badge, DifficultyBadge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useProgressStore } from "@/hooks/use-progress";
 import { formatPct, platformLabel, timeframeLabel, cn } from "@/lib/utils";
+import { formatPriorityScore, getPriorityTier } from "@/lib/priority";
 import type { ProgressStatus } from "@/lib/types";
 import { AiSidePanel } from "@/components/ai/AiSidePanel";
 import { MarkdownNotesRenderer } from "@/components/notes/MarkdownNotesRenderer";
@@ -293,12 +294,22 @@ export function QuestionDetailClient({ slug }: { slug: string }) {
                   {/* Priority Score Section */}
                   <div className="pt-2.5 sm:pt-0 sm:pl-4">
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <h2 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
-                        Priority Score
-                      </h2>
+                      <div className="flex items-center gap-1.5">
+                        <h2 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
+                          Priority Score
+                        </h2>
+                        <span
+                          className={cn(
+                            "text-[10px] font-semibold px-1.5 py-0.5 rounded border leading-none",
+                            getPriorityTier(problem.priorityScore).className
+                          )}
+                        >
+                          {getPriorityTier(problem.priorityScore).label}
+                        </span>
+                      </div>
                       <div className="flex items-baseline font-extrabold text-white tracking-tight shrink-0">
-                        <span className="text-base sm:text-lg leading-none">
-                          {Math.round(problem.priorityScore * 100)}
+                        <span className="text-base sm:text-lg leading-none font-mono">
+                          {formatPriorityScore(problem.priorityScore)}
                         </span>
                         <span className="text-[10px] text-zinc-500 font-medium ml-0.5">/100</span>
                       </div>
@@ -306,11 +317,11 @@ export function QuestionDetailClient({ slug }: { slug: string }) {
                     <div className="w-full bg-zinc-800/80 h-1.5 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-gradient-to-r from-violet-500 to-indigo-400 rounded-full transition-all duration-500"
-                        style={{ width: `${Math.min(100, Math.max(0, problem.priorityScore * 100))}%` }}
+                        style={{ width: `${Math.min(100, Math.max(1, problem.priorityScore))}%` }}
                       />
                     </div>
                     <p className="text-[10.5px] sm:text-[11px] text-zinc-500 mt-1 leading-snug">
-                      Weighted by companies, frequency, pattern &amp; recency.
+                      Weighted by company tier reach, recency, frequency, pattern &amp; yield.
                     </p>
                   </div>
                 </div>

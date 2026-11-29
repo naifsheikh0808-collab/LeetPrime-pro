@@ -99,12 +99,11 @@ export const TIMEFRAME_OPTIONS = [
 ];
 
 export const SCORING_WEIGHTS = {
-  companyFrequency: 0.35,
-  companyOverlap: 0.25,
-  patternImportance: 0.20,
-  timeframeRelevance: 0.15,
-  difficultyFit: 0.05,
-  solvedPenalty: -0.5,
+  companyDemandReach: 0.48,
+  recencyUrgency: 0.22,
+  interviewFrequency: 0.15,
+  patternSignificance: 0.10,
+  difficultyYield: 0.05,
 };
 
 export const ROADMAP_PHASES = [

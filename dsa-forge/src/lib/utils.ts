@@ -66,7 +66,9 @@ export function platformLabel(p: Platform): string {
 }
 
 export function formatPct(val: number): string {
-  return `${(val * 100).toFixed(1)}%`;
+  if (!Number.isFinite(val)) return "—";
+  const pct = val > 0 && val <= 1 ? val * 100 : val;
+  return `${pct.toFixed(1)}%`;
 }
 
 export function parseTimeframe(raw: string): Timeframe {

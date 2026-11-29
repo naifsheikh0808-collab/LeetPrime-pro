@@ -920,13 +920,16 @@ export function getSmartNext(
     (p) => !progress[p.id] || progress[p.id].status === "todo"
   );
 
-  const scored = unsolved.map((p) => ({
-    problem: p,
-    score:
-      p.priorityScore +
-      (p.companies.filter((c) => targetCompanies.includes(c)).length * 0.1) +
-      (p.timeframes.includes(timeframe) ? 0.2 : 0),
-  }));
+  const scored = unsolved.map((p) => {
+    const targetHits = p.companies.filter((c) => targetCompanies.includes(c)).length;
+    return {
+      problem: p,
+      score:
+        p.priorityScore * 0.65 +
+        Math.min(30, targetHits * 15) +
+        (p.timeframes.includes(timeframe) ? 12 : 0),
+    };
+  });
 
   scored.sort((a, b) => b.score - a.score);
   return scored[0]?.problem ?? TOP_PROBLEMS[0] ?? null;

@@ -13,6 +13,7 @@ import {
   CalendarRange,
 } from "lucide-react";
 import { getAllPatterns, getProblemSearchRank, isSolvedStatus, matchesProblemSearch, TOP_PROBLEMS } from "@/lib/db";
+import { formatPriorityScore } from "@/lib/priority";
 import {
   getExtraDatasetPatterns,
   getPatternByNameOrSlug,
@@ -604,7 +605,7 @@ function QuestionsPageContent() {
 
                       {/* Priority */}
                       <td className="py-4 px-5 text-right font-mono font-bold text-violet-400">
-                        {prob.priorityScore}
+                        {formatPriorityScore(prob.priorityScore)}
                       </td>
 
                       {/* Action */}
